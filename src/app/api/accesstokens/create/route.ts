@@ -1,4 +1,5 @@
 import { CreateAccessToken } from "@/backend/helper/AccessTokenHelper";
+import { GetDatabase } from "@/backend/helper/DatabaseHelper";
 import { CheckSessionToken, GetSessionInfo } from "@/backend/helper/SessionHelper";
 import { GetUserByUsername } from "@/backend/helper/UserHelpers";
 import { NextRequest, NextResponse } from "next/server";
@@ -33,6 +34,12 @@ export async function POST(req: NextRequest) {
 
     if(!user.databaseIDs.includes(body.databaseID) && !user.admin)
         return NextResponse.json({ success: false, message: "User does not have access to the specified database." }, { status: 403 });
+
+    if(!(await GetUserByUsername(body.username)))
+        return NextResponse.json({ success: false, message: "User not found." }, { status: 404 });
+
+    if(!(await GetDatabase(body.databaseID)))
+        return NextResponse.json({ success: false, message: "Database not found." }, { status: 404 });
 
     let accessToken = await CreateAccessToken(body.username, body.databaseID, body.expiresAt ? new Date(body.expiresAt) : null, body.readonly);
 

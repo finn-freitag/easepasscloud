@@ -46,6 +46,9 @@ export async function POST(req: NextRequest){
     if(!(await CheckAccessToken(accesstoken.token)))
         return NextResponse.json({success:false, message:"Access token does not have required permissions."}, {status:403});
 
+    if(accesstoken.readonly)
+        return NextResponse.json({success:false, message:"Access token is read-only."}, {status:403});
+
     let database = await GetDatabase(accesstoken.databaseID);
     if(!database)
         return NextResponse.json({success:false, message:"Database for access token not found."}, {status:500});

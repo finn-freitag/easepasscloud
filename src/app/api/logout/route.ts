@@ -6,7 +6,7 @@ export async function POST(req: NextRequest){
 
     let body = await req.json();
     let sessionToken = body.sessionToken;
-    InvalidateSessionToken(sessionToken);
+    await InvalidateSessionToken(sessionToken);
 
     return NextResponse.json({ success: true });
 }

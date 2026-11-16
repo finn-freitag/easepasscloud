@@ -1,7 +1,9 @@
 import { readFile, unlink, writeFile } from "fs/promises";
 import { User } from "../models/User";
 import { HashArgon2, VerifyArgon2 } from "./HashHelper";
-import { DeleteAccessToken, GetAccessTokensByUser } from "./AccessTokenHelper";
+import { DeleteAccessTokensByDatabase, DeleteAccessTokensByUser, RenameUserInAccessTokens } from "./AccessTokenHelper";
+import { InvalidateSessionsOfUser } from "./SessionHelper";
+import { IsValidToken } from "./TokenHelper";
 
 export async function GetAllUsers(): Promise<User[]> {
     let users: User[] = JSON.parse(await readFile("./data/users.json", "utf-8"));
@@ -34,18 +36,27 @@ export async function UpdateUsername(oldUsername: string, newUsername: string): 
         return false;
     users[userIndex].username = newUsername;
     await SaveAllUsers(users);
+    await OnUsernameChanged(oldUsername, newUsername);
     return true;
+}
+
+// Sessions and access tokens refer to users by name. Without this cleanup,
+// whoever takes over the old name later would inherit them.
+export async function OnUsernameChanged(oldUsername: string, newUsername: string): Promise<void> {
+    await RenameUserInAccessTokens(oldUsername, newUsername);
+    await InvalidateSessionsOfUser(oldUsername);
 }
 
 export async function DeleteUser(username: string){
     let user = await GetUserByUsername(username);
-    let accessTokens = await GetAccessTokensByUser(username);
-    accessTokens.forEach((a)=>{
-        DeleteAccessToken(a.token);
-    });
-    for(let d in user?.databaseIDs){
-        await unlink("./data/databases/" + d + ".epdb");
-        await unlink("./data/databasemetadata/" + d + ".json");
+    await DeleteAccessTokensByUser(username);
+    await InvalidateSessionsOfUser(username);
+    for(const d of user?.databaseIDs ?? []){
+        if(!IsValidToken(d))
+            continue;
+        await DeleteAccessTokensByDatabase(d);
+        await unlink("./data/databases/" + d + ".epdb").catch(()=>{});
+        await unlink("./data/databasemetadata/" + d + ".json").catch(()=>{});
     }
     let users = await GetAllUsers();
     users = users.filter((u)=>u.username !== username);

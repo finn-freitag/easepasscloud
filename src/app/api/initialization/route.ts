@@ -46,7 +46,7 @@ export async function POST(req: NextRequest){
 
     let users : User[] = [admin];
 
-    SaveAllUsers(users);
+    await SaveAllUsers(users);
 
     if(body.serverAddress.endsWith("/"))
         body.serverAddress = body.serverAddress.slice(0, -1);

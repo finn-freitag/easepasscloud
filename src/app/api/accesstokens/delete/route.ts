@@ -1,4 +1,4 @@
-import { AccessTokenExists, CheckAccessToken, DeleteAccessToken, SaveAccessToken } from "@/backend/helper/AccessTokenHelper";
+import { DeleteAccessToken, GetAccessToken } from "@/backend/helper/AccessTokenHelper";
 import { CheckSessionToken, GetSessionInfo } from "@/backend/helper/SessionHelper";
 import { GetUserByUsername } from "@/backend/helper/UserHelpers";
 import { AccessToken } from "@/backend/models/AccessToken";
@@ -23,13 +23,15 @@ export async function POST(req: NextRequest) {
     if(!user)
         return NextResponse.json({ success: false, message: "User not found." }, { status: 404 });
 
-    if(body.accessToken.userID !== user.username && !user.admin)
-        return NextResponse.json({ success: false, message: "Insufficient permissions." }, { status: 403 });
-
-    if(!AccessTokenExists(body.accessToken.token))
+    // Ownership is decided by the stored token, not by what the request claims.
+    let existing = await GetAccessToken(body.accessToken.token);
+    if(!existing)
         return NextResponse.json({ success: false, message: "Access token is invalid." }, { status: 400 });
 
-    await DeleteAccessToken(body.accessToken.token);
+    if(existing.userID !== user.username && !user.admin)
+        return NextResponse.json({ success: false, message: "Insufficient permissions." }, { status: 403 });
+
+    await DeleteAccessToken(existing.token);
 
     return NextResponse.json({ success: true });
 }

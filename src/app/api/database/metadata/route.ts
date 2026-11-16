@@ -8,7 +8,10 @@ export async function POST(req: NextRequest){
     console.log("post /api/database/metadata");
 
     let body = (await req.json()) as {database: Database, sessionToken: string};
-    
+
+    if(!body.database || !body.sessionToken)
+        return NextResponse.json({success: false, message: "Missing parameters."}, {status: 400});
+
     if(!(await CheckSessionToken(body.sessionToken)))
         return NextResponse.json({success: false, message: "Invalid session token."}, {status: 401});
 
@@ -27,8 +30,21 @@ export async function POST(req: NextRequest){
     let existing = await GetDatabase(body.database.id);
     if(!existing)
         return NextResponse.json({success: false, message: "Database not found."}, {status: 404});
-    
-    await SaveDatabase(body.database);
+
+    // Only take over the fields a user may edit; never store the request object itself.
+    let updated: Database = {
+        id: existing.id,
+        name: typeof body.database.name === "string" && body.database.name.length > 0 ? body.database.name : existing.name,
+        lockable: typeof body.database.lockable === "boolean" ? body.database.lockable : existing.lockable,
+        locked: typeof body.database.locked === "boolean" ? body.database.locked : existing.locked,
+        lastLocked: existing.lastLocked,
+        lastModified: existing.lastModified,
+    };
+
+    if(updated.locked && !existing.locked)
+        updated.lastLocked = new Date();
+
+    await SaveDatabase(updated);
 
     return NextResponse.json({success: true}, {status: 200});
 }

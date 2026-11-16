@@ -1,6 +1,6 @@
 import { HashArgon2 } from "@/backend/helper/HashHelper";
-import { CheckSessionToken, GetSessionInfo } from "@/backend/helper/SessionHelper";
-import { GetAllUsers, GetUserByUsername, SaveAllUsers } from "@/backend/helper/UserHelpers";
+import { CheckSessionToken, GetSessionInfo, InvalidateSessionsOfUser } from "@/backend/helper/SessionHelper";
+import { GetAllUsers, GetUserByUsername, OnUsernameChanged, SaveAllUsers } from "@/backend/helper/UserHelpers";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest){
@@ -49,6 +49,11 @@ export async function POST(req: NextRequest){
         }
     }
     await SaveAllUsers(users);
+
+    if(newUsername && newUsername !== username)
+        await OnUsernameChanged(username, newUsername);
+    else if(password)
+        await InvalidateSessionsOfUser(username);
 
     return NextResponse.json({success: true, message: "User edited successfully."});
 }

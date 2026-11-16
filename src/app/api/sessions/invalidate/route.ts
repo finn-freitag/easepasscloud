@@ -1,4 +1,4 @@
-import { GetSessionInfo, InvalidateSessionToken } from "@/backend/helper/SessionHelper";
+import { CheckSessionToken, GetSessionInfo, InvalidateSessionToken } from "@/backend/helper/SessionHelper";
 import { GetUserByUsername } from "@/backend/helper/UserHelpers";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
     if(!sessionToken)
         return NextResponse.json({success: false, message: "No session token provided."}, {status: 400});
 
-    if(!(await GetSessionInfo(sessionToken)))
+    if(!(await CheckSessionToken(sessionToken)))
         return NextResponse.json({success: false, message: "Invalid session token."}, {status: 401});
 
     let info = await GetSessionInfo(sessionToken);

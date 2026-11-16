@@ -1,6 +1,6 @@
 import { existsSync } from "fs";
 import { AccessToken } from "../models/AccessToken";
-import { GenerateRandomToken } from "./TokenHelper";
+import { GenerateRandomToken, IsValidToken } from "./TokenHelper";
 import { readdir, readFile, unlink, writeFile } from "fs/promises";
 
 export async function CreateAccessToken(username: string, databaseID: string, expiresAt: Date|null, readonly?: boolean): Promise<AccessToken> {
@@ -24,6 +24,8 @@ export async function CreateAccessToken(username: string, databaseID: string, ex
 }
 
 export function AccessTokenExists(token: string): boolean {
+    if(!IsValidToken(token))
+        return false;
     return existsSync(`./data/accesstokens/${token}.json`);
 }
 
@@ -58,6 +60,8 @@ export async function GetAccessTokensByUser(username: string): Promise<AccessTok
 }
 
 export async function DeleteAccessToken(token: string): Promise<void> {
+    if(!IsValidToken(token))
+        throw new Error("Invalid access token.");
     await unlink(`./data/accesstokens/${token}.json`);
 }
 
@@ -70,7 +74,24 @@ export async function DeleteAccessTokensByDatabase(databaseID: string): Promise<
     }
 }
 
+export async function DeleteAccessTokensByUser(username: string): Promise<void> {
+    let tokens = await GetAccessTokensByUser(username);
+    for(const token of tokens) {
+        await DeleteAccessToken(token.token);
+    }
+}
+
+export async function RenameUserInAccessTokens(oldUsername: string, newUsername: string): Promise<void> {
+    let tokens = await GetAccessTokensByUser(oldUsername);
+    for(const token of tokens) {
+        token.userID = newUsername;
+        await SaveAccessToken(token);
+    }
+}
+
 export async function GetAccessToken(token: string): Promise<AccessToken|null> {
+    if(!IsValidToken(token))
+        return null;
     if(!existsSync(`./data/accesstokens/${token}.json`))
         return null;
     let accessToken: AccessToken = JSON.parse(await readFile(`./data/accesstokens/${token}.json`, { encoding: "utf-8" }));
@@ -78,6 +99,8 @@ export async function GetAccessToken(token: string): Promise<AccessToken|null> {
 }
 
 export async function SaveAccessToken(accessToken: AccessToken): Promise<void> {
+    if(!IsValidToken(accessToken.token) || !IsValidToken(accessToken.databaseID))
+        throw new Error("Invalid access token.");
     await writeFile(`./data/accesstokens/${accessToken.token}.json`, JSON.stringify(accessToken), "utf-8");
 }
 
