@@ -41,6 +41,9 @@ export async function POST(req: NextRequest){
         lastModified: existing.lastModified,
     };
 
+    if(existing.shareToken)
+        updated.shareToken = existing.shareToken;
+
     if(updated.locked && !existing.locked)
         updated.lastLocked = new Date();
 

@@ -1,5 +1,6 @@
 import { DeleteAccessToken, DeleteAccessTokensByDatabase } from "@/backend/helper/AccessTokenHelper";
 import { GetDatabase } from "@/backend/helper/DatabaseHelper";
+import { DeleteShareLinkFile } from "@/backend/helper/ShareLinkHelper";
 import { CheckSessionToken, GetSessionInfo } from "@/backend/helper/SessionHelper";
 import { GetUserByUsername, SaveUser } from "@/backend/helper/UserHelpers";
 import { unlink } from "fs/promises";
@@ -42,6 +43,7 @@ export async function POST(req: NextRequest){
     await unlink("./data/databasemetadata/" + database.id + ".json");
 
     await DeleteAccessTokensByDatabase(database.id);
+    await DeleteShareLinkFile(database.shareToken);
 
     return NextResponse.json({success: true});
 }

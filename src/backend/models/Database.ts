@@ -5,4 +5,5 @@ export type Database = {
     lastLocked: Date;
     lockable: boolean;
     lastModified: Date;
+    shareToken?: string;
 }

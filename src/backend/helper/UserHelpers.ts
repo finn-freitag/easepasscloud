@@ -4,6 +4,7 @@ import { HashArgon2, VerifyArgon2 } from "./HashHelper";
 import { DeleteAccessTokensByDatabase, DeleteAccessTokensByUser, RenameUserInAccessTokens } from "./AccessTokenHelper";
 import { InvalidateSessionsOfUser } from "./SessionHelper";
 import { IsValidToken } from "./TokenHelper";
+import { DeleteShareLinkOfDatabase } from "./ShareLinkHelper";
 
 export async function GetAllUsers(): Promise<User[]> {
     let users: User[] = JSON.parse(await readFile("./data/users.json", "utf-8"));
@@ -55,6 +56,7 @@ export async function DeleteUser(username: string){
         if(!IsValidToken(d))
             continue;
         await DeleteAccessTokensByDatabase(d);
+        await DeleteShareLinkOfDatabase(d);
         await unlink("./data/databases/" + d + ".epdb").catch(()=>{});
         await unlink("./data/databasemetadata/" + d + ".json").catch(()=>{});
     }

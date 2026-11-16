@@ -22,6 +22,17 @@ export function DatabaseDashboardView(props: DashboardViewProps) {
     const [dbEdited, setDbEdited] = useState(false);
     const [deleteConfirmation, setDeleteConfirmation] = useState(false);
     const [createAccessToken, setCreateAccessToken] = useState(true);
+    const [host, setHost] = useState<string|null>(null);
+
+    useEffect(()=>{
+        fetch("/api/serverconfig/get/host", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({sessionToken: props.sessionToken})})
+            .then(r=>r.json())
+            .then(data => {
+                if(data.success)
+                    setHost(data.host);
+            })
+            .catch(() => {});
+    },[]);
 
     useEffect(()=>{
         fetch("/api/database", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({sessionToken: props.sessionToken})})
@@ -156,6 +167,38 @@ export function DatabaseDashboardView(props: DashboardViewProps) {
         });
     }
 
+    function shareLinkAction(action: "create"|"revoke") {
+        if(!editDatabase) return;
+        const databaseId = editDatabase.id;
+        fetch("/api/database/share", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({databaseId: databaseId, sessionToken: props.sessionToken, action: action})
+        })
+        .then(r=>r.json())
+        .then(data => {
+            if(data.success) {
+                // Keep unsaved edits of the other fields, only the link changes.
+                setEditDatabase(prev => prev && prev.id === databaseId ? {...prev, shareToken: action === "create" ? data.shareToken : undefined} : prev);
+                reloadDatabases(prev => !prev);
+                props.setInfoMessage(action === "create" ? "Read-only link created." : "Read-only link revoked.");
+            } else {
+                props.setInfoMessage("Failed to " + action + " read-only link: " + data.message);
+            }
+        })
+        .catch(() => {
+            props.setInfoMessage("Failed to " + action + " read-only link: Network error.");
+        });
+    }
+
+    function copyShareLink(url: string) {
+        navigator.clipboard.writeText(url)
+            .then(() => props.setInfoMessage("Read-only link copied to clipboard."))
+            .catch(() => props.setInfoMessage("Failed to copy the link. Please copy it manually."));
+    }
+
+    const shareUrl = editDatabase?.shareToken ? (host ?? window.location.origin) + "/share/" + editDatabase.shareToken : null;
+
     function typeDelete(val: string) {
         if(val === "delete" && editDatabase) {
             fetch("/api/database/delete", {
@@ -271,6 +314,27 @@ export function DatabaseDashboardView(props: DashboardViewProps) {
                                 setDbEdited(true);
                             }
                         }} />
+                    <div className={styles.shareLink}>
+                        <strong>Read-only link</strong>
+                        {shareUrl ? <>
+                            <textarea
+                                className={styles.shareLinkUrl}
+                                readOnly
+                                rows={3}
+                                value={shareUrl}
+                                onFocus={(e) => e.target.select()} />
+                            <div className={styles.hint}>Anyone who knows this link can download the encrypted database. Revoke it to make the link stop working.</div>
+                            <div className={styles.editDbButtons}>
+                                <Button caption="Copy link" onClick={() => copyShareLink(shareUrl)} />
+                                <Button caption="Revoke link" onClick={() => shareLinkAction("revoke")} />
+                            </div>
+                        </> : <>
+                            <div className={styles.hint}>Create a long random link to open this database read-only, e.g. in the Ease Pass mobile app.</div>
+                            <div className={styles.editDbButtons}>
+                                <Button caption="Create read-only link" onClick={() => shareLinkAction("create")} />
+                            </div>
+                        </>}
+                    </div>
                     <div className={styles.editDbButtons}>
                         <Button caption="Save" onClick={() => editDatabaseSave()} />
                         <Button caption="Delete" onClick={() => setDeleteConfirmation(true)} />
