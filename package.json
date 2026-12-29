@@ -9,18 +9,18 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "argon2": "^0.44.0",
-    "next": "^16.4.6",
-    "react": "18.2.0",
-    "react-dom": "18.2.0",
-    "sass": "^1.97.3"
+    "argon2": "^0.45.3",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sass": "^1.109.0"
   },
   "devDependencies": {
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "^16.4.6",
-    "typescript": "^5"
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "typescript": "~6.0"
   }
 }
